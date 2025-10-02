@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prime Number Animation: Sieve of Eratosthenes</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background-color: #1a1a2e;
+            color: #e0e0e0;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        h1 {
+            font-weight: 300;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        #controls {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            gap: 20px;
+            margin-bottom: 20px;
+            background-color: #16213e;
+            padding: 15px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
+        }
+
+        .control-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        label {
+            font-weight: bold;
+        }
+
+        input[type="number"], input[type="range"] {
+            border-radius: 5px;
+            border: 1px solid #0f3460;
+            background-color: #1a1a2e;
+            color: #e0e0e0;
+            padding: 5px;
+        }
+
+        button {
+            padding: 10px 20px;
+            font-size: 16px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.3s ease, transform 0.2s ease;
+            background-color: #e94560;
+            color: #fff;
+            font-weight: bold;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            background-color: #d1304d;
+        }
+        
+        button:disabled {
+            background-color: #555;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        #status {
+            height: 2.5em;
+            font-size: 1.1em;
+            color: #f7b267;
+            text-align: center;
+            margin-bottom: 20px;
+            font-style: italic;
+        }
+
+        #grid-container {
+            display: grid;
+            grid-template-columns: repeat(10, 1fr);
+            gap: 8px;
+            width: 90%;
+            max-width: 800px;
+        }
+
+        .cell {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            aspect-ratio: 1 / 1;
+            background-color: #0f3460;
+            border-radius: 8px;
+            font-size: 1.2em;
+            font-weight: bold;
+            transition: background-color 0.3s ease, color 0.3s ease, transform 0.3s ease;
+        }
+
+        .cell.is-current {
+            background-color: #f7b267; /* Yellow for current p */
+            color: #1a1a2e;
+            transform: scale(1.1);
+        }
+
+        .cell.is-marking {
+            background-color: #f25c54; /* Red for marking multiples */
+            transform: scale(0.9);
+        }
+        
+        .cell.is-prime {
+            background-color: #5dbea3; /* Green for prime */
+            color: #1a1a2e;
+        }
+
+        .cell.is-composite {
+            background-color: #3e206b; /* Dark purple for composite */
+            color: #777;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Sieve of Eratosthenes</h1>
+
+    <div id="controls">
+        <div class="control-group">
+            <label for="limit">Find Primes up to:</label>
+            <input type="number" id="limit" value="100" min="10" max="200">
+        </div>
+        <div class="control-group">
+            <label for="speed">Speed:</label>
+            <input type="range" id="speed" min="50" max="500" value="250" step="10">
+        </div>
+        <button id="startBtn">Start Animation</button>
+    </div>
+    
+    <div id="status">Ready to begin.</div>
+
+    <div id="grid-container"></div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const gridContainer = document.getElementById('grid-container');
+            const limitInput = document.getElementById('limit');
+            const speedInput = document.getElementById('speed');
+            const startBtn = document.getElementById('startBtn');
+            const statusDiv = document.getElementById('status');
+            
+            let isAnimating = false;
+
+            function createGrid() {
+                const limit = parseInt(limitInput.value);
+                gridContainer.innerHTML = '';
+                for (let i = 1; i <= limit; i++) {
+                    const cell = document.createElement('div');
+                    cell.classList.add('cell');
+                    cell.id = `cell-${i}`;
+                    cell.textContent = i;
+                    gridContainer.appendChild(cell);
+                }
+            }
+            
+            function getSpeed() {
+                // Invert the slider value so that a higher slider value means faster animation (less delay)
+                return 550 - parseInt(speedInput.value);
+            }
+
+            async function sleep(ms) {
+                return new Promise(resolve => setTimeout(resolve, ms));
+            }
+
+            async function animateSieve() {
+                if (isAnimating) return;
+                isAnimating = true;
+                startBtn.disabled = true;
+                
+                createGrid();
+                const limit = parseInt(limitInput.value);
+                let isPrime = Array(limit + 1).fill(true);
+                
+                // 0 and 1 are not prime numbers
+                isPrime[0] = isPrime[1] = false;
+                document.getElementById('cell-1').classList.add('is-composite');
+                statusDiv.textContent = '1 is not a prime number.';
+                await sleep(getSpeed() * 2);
+
+                for (let p = 2; p * p <= limit; p++) {
+                    const currentCell = document.getElementById(`cell-${p}`);
+                    if (!currentCell) continue;
+
+                    currentCell.classList.add('is-current');
+                    statusDiv.textContent = `Checking if ${p} is prime...`;
+                    await sleep(getSpeed());
+
+                    if (isPrime[p]) {
+                        statusDiv.textContent = `${p} is prime! Marking its multiples...`;
+                        currentCell.classList.remove('is-current');
+                        currentCell.classList.add('is-prime');
+                        await sleep(getSpeed());
+
+                        for (let i = p * p; i <= limit; i += p) {
+                            if (isPrime[i]) {
+                                isPrime[i] = false;
+                                const multipleCell = document.getElementById(`cell-${i}`);
+                                if(multipleCell) {
+                                    multipleCell.classList.add('is-marking');
+                                    statusDiv.textContent = `Marking ${i} (a multiple of ${p})...`;
+                                    await sleep(getSpeed() / 2);
+                                    multipleCell.classList.remove('is-marking');
+                                    multipleCell.classList.add('is-composite');
+                                }
+                            }
+                        }
+                    } else {
+                        statusDiv.textContent = `${p} was already marked as composite.`;
+                        currentCell.classList.remove('is-current');
+                        await sleep(getSpeed());
+                    }
+                }
+                
+                statusDiv.textContent = 'Highlighting remaining primes...';
+                await sleep(getSpeed());
+
+                // Highlight all remaining numbers that are prime
+                for (let p = 2; p <= limit; p++) {
+                    if (isPrime[p]) {
+                        const primeCell = document.getElementById(`cell-${p}`);
+                        if (primeCell && !primeCell.classList.contains('is-prime')) {
+                            primeCell.classList.add('is-prime');
+                            await sleep(getSpeed() / 4);
+                        }
+                    }
+                }
+                
+                statusDiv.textContent = 'Sieve complete! Primes are highlighted in green.';
+                isAnimating = false;
+                startBtn.disabled = false;
+            }
+
+            startBtn.addEventListener('click', animateSieve);
+            limitInput.addEventListener('change', createGrid);
+
+            // Initial setup
+            createGrid();
+        });
+    </script>
+
+</body>
+</html>
